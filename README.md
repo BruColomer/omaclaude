@@ -28,11 +28,15 @@ Then quit Claude completely and open it again.
 
 ### Transparency
 
-omaclaude also makes the Claude window slightly see-through (93% opacity when focused, 90% when not).
+Optional and off by default: omaclaude can make the Claude window slightly see-through (93% opacity when focused, 90% when not). Run, as your own user:
 
-**Don't want it? Press <kbd>Super</kbd> + <kbd>Backspace</kbd>** with Claude focused. This is Omarchy's own transparency toggle, so press it again to bring it back. It applies to that window until it is closed.
+```bash
+~/.config/omarchy/plugins/io.github.brucolomer.omaclaude/transparency.sh on
+```
 
-To turn it off for good, delete the two `omaclaude` lines the plugin adds to `~/.config/hypr/hyprland.lua` (a backup of the file is made first). They are added only once, so they stay deleted.
+This adds a three-line block, between `-- >>> omaclaude transparency` and `-- <<< omaclaude transparency` markers, to `~/.config/hypr/hyprland.lua` (a backup of the file is made first) and reloads Hyprland. `transparency.sh off` removes exactly that block and nothing else. Nothing else in the plugin touches your Hyprland config.
+
+While it is on, <kbd>Super</kbd> + <kbd>Backspace</kbd> (Omarchy's own transparency toggle) switches it off for the focused window until that window is closed.
 
 ### What the root step does
 
@@ -49,7 +53,7 @@ One more thing runs at app start, before the app reads its settings: it undoes t
 
 | Piece | Location | Role |
 |---|---|---|
-| Transparency | `~/.local/share/omaclaude/transparency.lua`, loaded from `~/.config/hypr/hyprland.lua` | Makes the Claude window see-through |
+| Transparency (opt-in) | `~/.local/share/omaclaude/transparency.lua`, loaded from `~/.config/hypr/hyprland.lua` after `transparency.sh on` | Makes the Claude window see-through |
 | Theme hook | `~/.config/omarchy/hooks/theme-set.d/omaclaude` | Runs `gen-css.py` on every theme switch |
 | Generator | `~/.local/share/omaclaude/gen-css.py` | `colors.toml` → `~/.config/Claude/omaclaude.css` |
 | Injector | `~/.local/share/omaclaude/inject.js` | Inserts the stylesheet into the app, live |
@@ -76,12 +80,14 @@ The app picks its light or dark scale from the system colour scheme (`org.gnome.
 
 ## Uninstall
 
+Run as your own user, not with `sudo`:
+
 ```bash
-sudo ~/.config/omarchy/plugins/io.github.brucolomer.omaclaude/uninstall.sh
+~/.config/omarchy/plugins/io.github.brucolomer.omaclaude/uninstall.sh
 omarchy plugin remove io.github.brucolomer.omaclaude
 ```
 
-The first command removes the hook, injector, stylesheet and transparency rule, points the app back at its original entry point, and removes the pacman hook and patcher. Restart Claude to get the stock colours back. Running `uninstall.sh` without `sudo` removes only the user-level files.
+The first command removes, as you, the files in your home: the theme hook, injector, stylesheet and the transparency block (only if it is exactly as `transparency.sh on` wrote it). Then it runs `sudo root/remove.sh` for the system part, which touches only fixed paths: it points `/usr/lib/claude-desktop/resources/app.asar` back at its original entry point and removes `/etc/pacman.d/hooks/omaclaude.hook` and `/usr/local/bin/omaclaude-patch`. Nothing running as root reads or changes your home. Restart Claude to get the stock colours back. `uninstall.sh --user-only` skips the system part.
 
 ## Notes
 

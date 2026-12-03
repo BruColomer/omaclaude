@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "id": "io.github.brucolomer.omaclaude",
   "name": "omaclaude",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "author": "BruColomer",
   "license": "MIT",
-  "description": "Makes the Claude desktop app follow your Omarchy theme. Recolours the whole app live on every theme change, with no restart, and makes it slightly see-through (Super + Backspace toggles that).",
+  "description": "Makes the Claude desktop app follow your Omarchy theme. Recolours the whole app live on every theme change, with no restart. Optional: a slightly see-through window.",
   "homepage": "https://github.com/BruColomer/omaclaude",
   "repository": "https://github.com/BruColomer/omaclaude",
   "kinds": [

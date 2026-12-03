@@ -1,4 +1,4 @@
 -- omaclaude: see-through Claude window (active, inactive opacity).
--- This file is rewritten by the plugin. To turn transparency off for good,
--- delete the omaclaude lines in ~/.config/hypr/hyprland.lua.
+-- Loaded only after `transparency.sh on`; `transparency.sh off` stops loading it.
+-- This file is rewritten by the plugin.
 o.transparent_window("com.anthropic.Claude", "0.93 0.9")

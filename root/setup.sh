@@ -19,4 +19,4 @@ install -Dm644 "$here/omaclaude.hook" /etc/pacman.d/hooks/omaclaude.hook
 /usr/local/bin/omaclaude-patch
 
 echo "omaclaude: done. Quit Claude completely and open it again."
-echo "omaclaude: Claude is slightly see-through. Press Super + Backspace to toggle that on the focused window."
+echo "omaclaude: optional, as your own user: '$(dirname "$here")/transparency.sh on' makes Claude slightly see-through."

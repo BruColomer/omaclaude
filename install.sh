@@ -32,34 +32,10 @@ put 644 "$here/lib/stock-tokens.json" "$data/stock-tokens.json"
 put 644 "$here/lib/inject.js" "$data/inject.js"
 put 644 "$here/lib/gpu-autodisable.js" "$data/gpu-autodisable.js"
 put 755 "$here/lib/theme-set-hook" "$hook"
+# The see-through window is opt-in: this file is only loaded once the user
+# runs transparency.sh on. The installer never touches the Hyprland config.
 put 644 "$here/lib/transparency.lua" "$data/transparency.lua"
-
-# Load the transparency rule from the user's Hyprland config. This is done only
-# once: if the user deletes the lines, they stay deleted.
-hypr="$HOME/.config/hypr/hyprland.lua"
-added="$data/transparency-added"
-if [[ -f $hypr && ! -e $added ]]; then
-  if ! grep -q 'omaclaude/transparency.lua' "$hypr"; then
-    cp "$hypr" "$hypr.bak.$(date +%s)"
-    # Before Omarchy's toggles, so "Window Opacity" settings still win.
-    new=$(awk '
-      function block() {
-        print "-- omaclaude: see-through Claude window. Delete these two lines to turn it off."
-        print "pcall(dofile, os.getenv(\"HOME\") .. \"/.local/share/omaclaude/transparency.lua\")"
-        done = 1
-      }
-      !done && /^require\("default\.hypr\.toggles"\)/ { block() }
-      { print }
-      END { if (!done) block() }
-    ' "$hypr")
-    printf '%s\n' "$new" >"$hypr"
-    command -v hyprctl >/dev/null && hyprctl reload >/dev/null 2>&1 || true
-    msg="Claude is now slightly see-through. Super + Backspace toggles it on the focused window."
-    note "$msg"
-    $quiet && command -v notify-send >/dev/null && notify-send -a omaclaude "omaclaude" "$msg" || true
-  fi
-  touch "$added"
-fi
+rm -f "$data/transparency-added"
 
 # Render the stylesheet for the current theme now, rather than waiting for
 # the next theme switch.
