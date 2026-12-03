@@ -14,7 +14,14 @@ user_home=$HOME
 rm -f "$user_home/.config/omarchy/hooks/theme-set.d/omaclaude" \
   "$user_home/.config/Claude/omaclaude.css"
 rm -rf "$user_home/.local/share/omaclaude"
-echo "omaclaude: removed the theme hook and injector"
+
+hypr="$user_home/.config/hypr/hyprland.lua"
+if grep -q 'omaclaude' "$hypr" 2>/dev/null; then
+  # Rewrite in place, which keeps the file's owner when run with sudo.
+  new=$(sed -e '/^-- omaclaude: see-through Claude window/d' -e '/omaclaude\/transparency\.lua/d' "$hypr")
+  printf '%s\n' "$new" >"$hypr"
+fi
+echo "omaclaude: removed the theme hook, injector and transparency rule"
 
 if [[ $EUID -eq 0 ]]; then
   python3 "$here/root/omaclaude-patch" --remove

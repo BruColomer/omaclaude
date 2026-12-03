@@ -26,6 +26,14 @@ sudo ~/.config/omarchy/plugins/io.github.brucolomer.omaclaude/root/setup.sh
 
 Then quit Claude completely and open it again.
 
+### Transparency
+
+omaclaude also makes the Claude window slightly see-through (93% opacity when focused, 90% when not).
+
+**Don't want it? Press <kbd>Super</kbd> + <kbd>Backspace</kbd>** with Claude focused. This is Omarchy's own transparency toggle, so press it again to bring it back. It applies to that window until it is closed.
+
+To turn it off for good, delete the two `omaclaude` lines the plugin adds to `~/.config/hypr/hyprland.lua` (a backup of the file is made first). They are added only once, so they stay deleted.
+
 ### What the root step does
 
 `root/setup.sh` installs two files and runs one of them:
@@ -41,6 +49,7 @@ One more thing runs at app start, before the app reads its settings: it undoes t
 
 | Piece | Location | Role |
 |---|---|---|
+| Transparency | `~/.local/share/omaclaude/transparency.lua`, loaded from `~/.config/hypr/hyprland.lua` | Makes the Claude window see-through |
 | Theme hook | `~/.config/omarchy/hooks/theme-set.d/omaclaude` | Runs `gen-css.py` on every theme switch |
 | Generator | `~/.local/share/omaclaude/gen-css.py` | `colors.toml` → `~/.config/Claude/omaclaude.css` |
 | Injector | `~/.local/share/omaclaude/inject.js` | Inserts the stylesheet into the app, live |
@@ -72,7 +81,7 @@ sudo ~/.config/omarchy/plugins/io.github.brucolomer.omaclaude/uninstall.sh
 omarchy plugin remove io.github.brucolomer.omaclaude
 ```
 
-The first command removes the hook, injector and stylesheet, points the app back at its original entry point, and removes the pacman hook and patcher. Restart Claude to get the stock colours back. Running `uninstall.sh` without `sudo` removes only the user-level files.
+The first command removes the hook, injector, stylesheet and transparency rule, points the app back at its original entry point, and removes the pacman hook and patcher. Restart Claude to get the stock colours back. Running `uninstall.sh` without `sudo` removes only the user-level files.
 
 ## Notes
 
