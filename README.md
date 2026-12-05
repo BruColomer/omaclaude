@@ -28,13 +28,15 @@ Then quit Claude completely and open it again.
 
 ### Transparency
 
-Optional and off by default: omaclaude can make the Claude window slightly see-through (93% opacity when focused, 90% when not). Run, as your own user:
+Optional and off by default: omaclaude can make the Claude window slightly see-through (93% opacity when focused, 90% when not). To turn it on, add this line to `~/.config/hypr/hyprland.lua` yourself, just above `require("default.hypr.toggles")` so that Omarchy's own opacity settings still win:
 
-```bash
-~/.config/omarchy/plugins/io.github.brucolomer.omaclaude/transparency.sh on
+```lua
+pcall(dofile, os.getenv("HOME") .. "/.local/share/omaclaude/transparency.lua")
 ```
 
-This adds a three-line block, between `-- >>> omaclaude transparency` and `-- <<< omaclaude transparency` markers, to `~/.config/hypr/hyprland.lua` (the previous version is kept as a backup next to it) and reloads Hyprland. The new version is staged next to the file and swapped with it in one step, so it is never half written. The version that was swapped out is checked: if you saved the file while the script was working, your save is put back and the script stops. A symlinked `hyprland.lua` stays a symlink. `transparency.sh off` removes exactly that block and nothing else, and reports an error if you edited those lines and some are still there. Nothing else in the plugin touches your Hyprland config.
+Then run `hyprctl reload`. To turn it off, delete the line and reload again. The plugin never writes to your Hyprland config.
+
+If you turned it on with `transparency.sh on` in an earlier version, it stays on: that script added the same line between two marker comments. The script is gone, so delete those three lines to turn it off. (Version 0.2.0 added the line under a single comment; delete both.)
 
 While it is on, <kbd>Super</kbd> + <kbd>Backspace</kbd> (Omarchy's own transparency toggle) switches it off for the focused window until that window is closed.
 
@@ -53,7 +55,7 @@ One more thing runs at app start, before the app reads its settings: it undoes t
 
 | Piece | Location | Role |
 |---|---|---|
-| Transparency (opt-in) | `~/.local/share/omaclaude/transparency.lua`, loaded from `~/.config/hypr/hyprland.lua` after `transparency.sh on` | Makes the Claude window see-through |
+| Transparency (opt-in) | `~/.local/share/omaclaude/transparency.lua`, loaded by a line you add to `~/.config/hypr/hyprland.lua` | Makes the Claude window see-through |
 | Theme hook | `~/.config/omarchy/hooks/theme-set.d/omaclaude` | Runs `gen-css.py` on every theme switch |
 | Generator | `~/.local/share/omaclaude/gen-css.py` | `colors.toml` → `~/.config/Claude/omaclaude.css` |
 | Injector | `~/.local/share/omaclaude/inject.js` | Inserts the stylesheet into the app, live |
@@ -87,7 +89,7 @@ Run as your own user, not with `sudo`:
 omarchy plugin remove io.github.brucolomer.omaclaude
 ```
 
-The first command removes, as you, the files in your home: the theme hook, injector, stylesheet and the transparency block (only if it is exactly as `transparency.sh on` wrote it). Then, with `sudo`, it runs the root-owned `/usr/local/bin/omaclaude-patch --remove`, which points `/usr/lib/claude-desktop/resources/app.asar` back at its original entry point, and deletes `/etc/pacman.d/hooks/omaclaude.hook` and that patcher. Nothing from the plugin folder is run as root, and nothing running as root reads or changes your home. If the installed patcher is missing or not root-owned, nothing is unpatched and the script tells you how to restore the stock app with `sudo pacman -S claude-desktop`. If the transparency lines can't be removed from `hyprland.lua`, the rest is still uninstalled, and the script says they are still there and exits with an error. Restart Claude to get the stock colours back. `uninstall.sh --user-only` skips the system part.
+The first command removes, as you, the files in your home: the theme hook, injector, stylesheet and `transparency.lua`. Then, with `sudo`, it runs the root-owned `/usr/local/bin/omaclaude-patch --remove`, which points `/usr/lib/claude-desktop/resources/app.asar` back at its original entry point, and deletes `/etc/pacman.d/hooks/omaclaude.hook` and that patcher. Nothing from the plugin folder is run as root, and nothing running as root reads or changes your home. If the installed patcher is missing or not root-owned, nothing is unpatched and the script tells you how to restore the stock app with `sudo pacman -S claude-desktop`. It does not edit `hyprland.lua`: if the transparency line is still there, or the file can't be read, the rest is still uninstalled, and the script tells you to delete the line yourself and exits with an error. Restart Claude to get the stock colours back. `uninstall.sh --user-only` skips the system part.
 
 ## Notes
 

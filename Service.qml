@@ -10,8 +10,8 @@ import Quickshell.Io
 //
 // The app itself is patched by root/setup.sh, which needs sudo and is never
 // run from here. install.sh only prints a reminder when that step is missing.
-// install.sh never touches the Hyprland config: the see-through window is
-// opt-in through transparency.sh, which is never run from here either.
+// Nothing here touches the Hyprland config. For the optional see-through
+// window, the user adds a line to hyprland.lua themselves (see the README).
 Item {
     id: root
 

@@ -33,7 +33,7 @@ put 644 "$here/lib/inject.js" "$data/inject.js"
 put 644 "$here/lib/gpu-autodisable.js" "$data/gpu-autodisable.js"
 put 755 "$here/lib/theme-set-hook" "$hook"
 # The see-through window is opt-in: this file is only loaded once the user
-# runs transparency.sh on. The installer never touches the Hyprland config.
+# adds a line to hyprland.lua (see the README). The plugin never edits it.
 put 644 "$here/lib/transparency.lua" "$data/transparency.lua"
 rm -f "$data/transparency-added"
 

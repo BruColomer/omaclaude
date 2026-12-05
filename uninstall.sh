@@ -1,10 +1,11 @@
 #!/bin/bash
 #
-# Reverses install.sh, transparency.sh and root/setup.sh. Run as your own user.
+# Reverses install.sh and root/setup.sh. Run as your own user.
 #
-# Your own files (theme hook, injector, stylesheet, the transparency block in
-# hyprland.lua) are removed as you. The system part uses sudo only on the
-# root-owned patcher that root/setup.sh installed and on fixed system paths.
+# Your own files (theme hook, injector, stylesheet, transparency.lua) are
+# removed as you. hyprland.lua is only read: if it still has the line you added
+# for transparency, you are told to delete it. The system part uses sudo only on
+# the root-owned patcher that root/setup.sh installed and on fixed system paths.
 # Nothing from this checkout is ever run as root. If that patcher is missing or
 # not root-owned, the system part stops without unpatching anything.
 #
@@ -20,18 +21,24 @@ fi
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-# If the Hyprland lines can't be removed, carry on with the rest, but say so
-# again at the end and exit with an error.
-left_behind=false
+# hyprland.lua is yours, so it is not edited. If it still loads the transparency
+# rule, or can't be checked, carry on, but say so again at the end and exit with
+# an error.
+hypr="$HOME/.config/hypr/hyprland.lua"
+left_behind=
+if [[ -e $hypr && ! -r $hypr ]]; then
+  left_behind="$hypr could not be read, so check it for a line loading omaclaude/transparency.lua and delete it."
+elif [[ -e $hypr ]] && sed 's/--.*//' "$hypr" | grep -F 'omaclaude/transparency.lua' >/dev/null; then
+  left_behind="$hypr still has the line loading omaclaude/transparency.lua. Delete it yourself, and the omaclaude comments around it."
+fi
 finish() {
   local rc=$?
-  $left_behind || return 0
-  echo "omaclaude: uninstall is incomplete: $HOME/.config/hypr/hyprland.lua still has omaclaude's transparency lines (see above). Delete them yourself." >&2
+  [[ -n $left_behind ]] || return 0
+  echo "omaclaude: uninstall is incomplete: $left_behind" >&2
   ((rc)) || exit 1
 }
 trap finish EXIT
 
-"$here/transparency.sh" off || left_behind=true
 rm -f "$HOME/.config/omarchy/hooks/theme-set.d/omaclaude" \
   "$HOME/.config/Claude/omaclaude.css"
 rm -rf "$HOME/.local/share/omaclaude"
