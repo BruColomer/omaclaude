@@ -87,7 +87,7 @@ Run as your own user, not with `sudo`:
 omarchy plugin remove io.github.brucolomer.omaclaude
 ```
 
-The first command removes, as you, the files in your home: the theme hook, injector, stylesheet and the transparency block (only if it is exactly as `transparency.sh on` wrote it). Then it runs `sudo root/remove.sh` for the system part, which touches only fixed paths: it points `/usr/lib/claude-desktop/resources/app.asar` back at its original entry point and removes `/etc/pacman.d/hooks/omaclaude.hook` and `/usr/local/bin/omaclaude-patch`. Nothing running as root reads or changes your home. Restart Claude to get the stock colours back. `uninstall.sh --user-only` skips the system part.
+The first command removes, as you, the files in your home: the theme hook, injector, stylesheet and the transparency block (only if it is exactly as `transparency.sh on` wrote it). Then, with `sudo`, it runs the root-owned `/usr/local/bin/omaclaude-patch --remove`, which points `/usr/lib/claude-desktop/resources/app.asar` back at its original entry point, and deletes `/etc/pacman.d/hooks/omaclaude.hook` and that patcher. Nothing from the plugin folder is run as root, and nothing running as root reads or changes your home. If the installed patcher is missing or not root-owned, nothing is unpatched and the script tells you how to restore the stock app with `sudo pacman -S claude-desktop`. Restart Claude to get the stock colours back. `uninstall.sh --user-only` skips the system part.
 
 ## Notes
 
