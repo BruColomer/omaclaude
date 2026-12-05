@@ -34,7 +34,7 @@ Optional and off by default: omaclaude can make the Claude window slightly see-t
 ~/.config/omarchy/plugins/io.github.brucolomer.omaclaude/transparency.sh on
 ```
 
-This adds a three-line block, between `-- >>> omaclaude transparency` and `-- <<< omaclaude transparency` markers, to `~/.config/hypr/hyprland.lua` (a backup of the file is made first) and reloads Hyprland. The new version is staged next to the file and renamed over it, so it is never half written; if the file changes while the script is working, it is not replaced. A symlinked `hyprland.lua` stays a symlink. `transparency.sh off` removes exactly that block and nothing else, and reports an error if you edited those lines and some are still there. Nothing else in the plugin touches your Hyprland config.
+This adds a three-line block, between `-- >>> omaclaude transparency` and `-- <<< omaclaude transparency` markers, to `~/.config/hypr/hyprland.lua` (the previous version is kept as a backup next to it) and reloads Hyprland. The new version is staged next to the file and swapped with it in one step, so it is never half written. The version that was swapped out is checked: if you saved the file while the script was working, your save is put back and the script stops. A symlinked `hyprland.lua` stays a symlink. `transparency.sh off` removes exactly that block and nothing else, and reports an error if you edited those lines and some are still there. Nothing else in the plugin touches your Hyprland config.
 
 While it is on, <kbd>Super</kbd> + <kbd>Backspace</kbd> (Omarchy's own transparency toggle) switches it off for the focused window until that window is closed.
 

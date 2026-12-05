@@ -61,30 +61,57 @@ strip_block() {
 }
 
 snapshot=
+built=
 staged=
-cleanup() { rm -f ${snapshot:+"$snapshot"} ${staged:+"$staged"}; }
+swapping=false
+# Once a swap has started, the staged name may hold someone's version of the
+# config: it is then only deleted if it holds exactly what this script built.
+cleanup() {
+  if [[ -n $staged && -e $staged ]]; then
+    if ! $swapping || cmp -s -- "$staged" "$built"; then
+      rm -f -- "$staged"
+    else
+      echo "omaclaude: another version of the config was kept at $staged" >&2
+    fi
+  fi
+  rm -f ${snapshot:+"$snapshot"} ${built:+"$built"}
+}
 trap cleanup EXIT
 
+changed() {
+  echo "omaclaude: $hypr changed while it was being edited, so $1. Run the command again." >&2
+  exit 1
+}
+
 # Replace the config with the output of "$1 <copy of the config>". The new
-# version is built from a snapshot, staged next to the real file and renamed
-# over it, so the config is never half written. Nothing is replaced if the file
-# changed since the snapshot. A symlinked dotfile stays a symlink: the file it
-# points to is the one replaced.
+# version is built from a snapshot, staged next to the real file and swapped
+# with it in one step (mv --exchange), so the config is never half written. The
+# file that was swapped out is then compared with the snapshot: if someone saved
+# in between, it is swapped back. If not, it becomes the backup. A symlinked
+# dotfile stays a symlink: the file it points to is the one replaced.
 edit() {
-  local target
+  local target backup
   target=$(readlink -f -- "$hypr")
   snapshot=$(mktemp)
+  built=$(mktemp)
   cp -- "$target" "$snapshot"
+  "$1" "$snapshot" >"$built"
+  cmp -s -- "$snapshot" "$built" && return 0
   staged=$(mktemp "${target%/*}/.${target##*/}.omaclaude.XXXXXX")
   cp -p -- "$target" "$staged" # keep the file's permissions
-  "$1" "$snapshot" >"$staged"
-  cmp -s -- "$snapshot" "$staged" && return 0
-  cp -- "$snapshot" "$hypr.bak.$(date +%s)"
-  if [[ $(readlink -f -- "$hypr") != "$target" ]] || ! cmp -s -- "$snapshot" "$target"; then
-    echo "omaclaude: $hypr changed while it was being edited, so it was not replaced. Run the command again." >&2
-    exit 1
+  cat -- "$built" >"$staged"
+  [[ $(readlink -f -- "$hypr") == "$target" ]] && cmp -s -- "$snapshot" "$target" ||
+    changed "it was not replaced"
+
+  swapping=true
+  mv --exchange --no-target-directory -- "$staged" "$target"
+  # $staged is now the file that was displaced.
+  if ! cmp -s -- "$snapshot" "$staged"; then
+    mv --exchange --no-target-directory -- "$staged" "$target"
+    changed "the newer version was put back"
   fi
-  mv -f -- "$staged" "$target"
+  backup=$(mktemp "$target.bak.$(date +%s).XXXXXX")
+  mv -f -- "$staged" "$backup"
 }
 
 case ${1:-} in
