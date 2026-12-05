@@ -9,7 +9,7 @@
 #
 # The block is three lines between fixed markers. "off" removes it only when
 # all three lines are exactly as written by "on"; anything else in the file is
-# left alone.
+# left alone, and "off" fails if lines of ours are still there.
 #
 set -euo pipefail
 
@@ -29,12 +29,26 @@ old_comment='-- omaclaude: see-through Claude window. Delete these two lines to 
 
 has_block() { grep -qxF -e "$begin" "$hypr" 2>/dev/null || grep -qxF -e "$old_comment" "$hypr" 2>/dev/null; }
 
+# A line outside a comment still loads the rule, with or without the markers.
+still_loaded() { sed 's/--.*//' "$hypr" 2>/dev/null | grep -qF 'omaclaude/transparency.lua'; }
+
 reload() { command -v hyprctl >/dev/null && hyprctl reload >/dev/null 2>&1 || true; }
 
-# Print the file without the omaclaude block. A begin marker counts only when
+# Print file $1 with the omaclaude block added, before Omarchy's toggles so its
+# "Window Opacity" settings still win.
+add_block() {
+  awk -v b="$begin" -v l="$load" -v e="$end" '
+    function block() { print b; print l; print e; done = 1 }
+    !done && /^require\("default\.hypr\.toggles"\)/ { block() }
+    { print }
+    END { if (!done) block() }
+  ' "$1"
+}
+
+# Print file $1 without the omaclaude block. A begin marker counts only when
 # the exact load line and end marker follow it; the 0.2.0 comment counts only
 # when the exact load line follows it.
-strip() {
+strip_block() {
   awk -v b="$begin" -v l="$load" -v e="$end" -v o="$old_comment" '
     { line[NR] = $0 }
     END {
@@ -43,17 +57,34 @@ strip() {
         if (line[i] == o && line[i+1] == l) { i += 1; continue }
         print line[i]
       }
-    }' "$hypr"
+    }' "$1"
 }
 
-# Rewrite in place (not via mv) so a symlinked dotfile stays a symlink.
-write() {
-  local tmp
-  tmp=$(mktemp)
-  cat >"$tmp"
-  cp "$hypr" "$hypr.bak.$(date +%s)"
-  cat "$tmp" >"$hypr"
-  rm -f "$tmp"
+snapshot=
+staged=
+cleanup() { rm -f ${snapshot:+"$snapshot"} ${staged:+"$staged"}; }
+trap cleanup EXIT
+
+# Replace the config with the output of "$1 <copy of the config>". The new
+# version is built from a snapshot, staged next to the real file and renamed
+# over it, so the config is never half written. Nothing is replaced if the file
+# changed since the snapshot. A symlinked dotfile stays a symlink: the file it
+# points to is the one replaced.
+edit() {
+  local target
+  target=$(readlink -f -- "$hypr")
+  snapshot=$(mktemp)
+  cp -- "$target" "$snapshot"
+  staged=$(mktemp "${target%/*}/.${target##*/}.omaclaude.XXXXXX")
+  cp -p -- "$target" "$staged" # keep the file's permissions
+  "$1" "$snapshot" >"$staged"
+  cmp -s -- "$snapshot" "$staged" && return 0
+  cp -- "$snapshot" "$hypr.bak.$(date +%s)"
+  if [[ $(readlink -f -- "$hypr") != "$target" ]] || ! cmp -s -- "$snapshot" "$target"; then
+    echo "omaclaude: $hypr changed while it was being edited, so it was not replaced. Run the command again." >&2
+    exit 1
+  fi
+  mv -f -- "$staged" "$target"
 }
 
 case ${1:-} in
@@ -64,24 +95,22 @@ case ${1:-} in
       echo "omaclaude: transparency is already on"
       exit 0
     fi
-    # Before Omarchy's toggles, so its "Window Opacity" settings still win.
-    awk -v b="$begin" -v l="$load" -v e="$end" '
-      function block() { print b; print l; print e; done = 1 }
-      !done && /^require\("default\.hypr\.toggles"\)/ { block() }
-      { print }
-      END { if (!done) block() }
-    ' "$hypr" | write
+    edit add_block
     reload
     echo "omaclaude: Claude is now slightly see-through. Super + Backspace toggles it on the focused window."
     ;;
   off)
-    if ! has_block; then
+    if [[ -e $hypr && ! -r $hypr ]]; then
+      echo "omaclaude: cannot read $hypr" >&2
+      exit 1
+    fi
+    if ! has_block && ! still_loaded; then
       echo "omaclaude: transparency is already off"
       exit 0
     fi
-    strip | write
+    edit strip_block
     reload
-    if has_block; then
+    if has_block || still_loaded; then
       echo "omaclaude: the omaclaude lines in $hypr were edited by hand, so they were left alone. Delete them yourself." >&2
       exit 1
     fi

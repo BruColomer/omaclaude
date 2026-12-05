@@ -20,11 +20,22 @@ fi
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-"$here/transparency.sh" off || true
+# If the Hyprland lines can't be removed, carry on with the rest, but say so
+# again at the end and exit with an error.
+left_behind=false
+finish() {
+  local rc=$?
+  $left_behind || return 0
+  echo "omaclaude: uninstall is incomplete: $HOME/.config/hypr/hyprland.lua still has omaclaude's transparency lines (see above). Delete them yourself." >&2
+  ((rc)) || exit 1
+}
+trap finish EXIT
+
+"$here/transparency.sh" off || left_behind=true
 rm -f "$HOME/.config/omarchy/hooks/theme-set.d/omaclaude" \
   "$HOME/.config/Claude/omaclaude.css"
 rm -rf "$HOME/.local/share/omaclaude"
-echo "omaclaude: removed the theme hook, injector, stylesheet and transparency rule"
+echo "omaclaude: removed the theme hook, injector, stylesheet and transparency.lua"
 
 if [[ ${1:-} == --user-only ]]; then
   echo "omaclaude: run '$here/uninstall.sh' later to also unpatch the app"
